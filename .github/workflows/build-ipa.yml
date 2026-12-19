@@ -1,0 +1,92 @@
+name: Build unsigned IPA
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    name: Build IPA (unsigned)
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode and iOS SDK versions
+        shell: bash
+        run: |
+          xcodebuild -version
+          echo "iOS SDK: $(xcrun --sdk iphoneos --show-sdk-version)"
+          sw_vers
+
+      - name: Install XcodeGen
+        shell: bash
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        shell: bash
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build app (unsigned)
+        shell: bash
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project gtube.xcodeproj \
+            -scheme gtube \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee build.log
+
+      - name: Show build errors
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f ios/build.log ]; then
+            echo '--- errors ---'
+            grep -n "error:" ios/build.log | head -80 || true
+            echo '--- tail ---'
+            tail -60 ios/build.log || true
+          else
+            echo 'ios/build.log not found'
+          fi
+
+      - name: Package unsigned IPA
+        shell: bash
+        run: bash scripts/package_ipa.sh
+
+      - name: Inspect IPA
+        shell: bash
+        run: |
+          ls -lh dist
+          unzip -l dist/gtube-unsigned.ipa | tail -20
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gtube-ipa
+          path: dist/gtube-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/gtube-unsigned.ipa
+          generate_release_notes: true

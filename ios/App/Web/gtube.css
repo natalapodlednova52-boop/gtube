@@ -1,0 +1,373 @@
+/* gtube.css — приглушённый Material 3 + ретро-детали YouTube 2021 для встроенной мобильной веб-версии YouTube.
+   gtube.js выставляет --gt-* и атрибуты data-gtube-* на <html>. Плеер и <video> не затрагиваются. */
+
+/* 1. Резервные токены (инлайновые значения из gtube.js имеют приоритет) */
+:root {
+  --gt-primary: #6750A4;
+  --gt-on-primary: #FFFFFF;
+  --gt-primary-container: #EADDFF;
+  --gt-on-primary-container: #21005D;
+  --gt-secondary-container: #E8DEF8;
+  --gt-on-secondary-container: #1D192B;
+  --gt-surface: #FEF7FF;
+  --gt-on-surface: #1D1B20;
+  --gt-surface-low: #F7F2FA;
+  --gt-surface-container: #F3EDF7;
+  --gt-surface-high: #ECE6F0;
+  --gt-surface-highest: #E6E0E9;
+  --gt-outline: #79747E;
+  --gt-outline-variant: #CAC4D0;
+  --gt-red: #CC0000;
+}
+
+html[data-gtube-scheme="dark"] {
+  color-scheme: dark;
+  --gt-primary: #D0BCFF;
+  --gt-on-primary: #381E72;
+  --gt-primary-container: #4F378B;
+  --gt-on-primary-container: #EADDFF;
+  --gt-secondary-container: #4A4458;
+  --gt-on-secondary-container: #E8DEF8;
+  --gt-surface: #141218;
+  --gt-on-surface: #E6E0E9;
+  --gt-surface-low: #1D1B20;
+  --gt-surface-container: #211F26;
+  --gt-surface-high: #2B2930;
+  --gt-surface-highest: #36343B;
+  --gt-outline: #938F99;
+  --gt-outline-variant: #49454F;
+  --gt-red: #FF4E45;
+}
+
+/* 1a. Базовый фон и текст */
+html {
+  background: var(--gt-surface, #FEF7FF) !important;
+}
+
+html[data-gtube-material="true"] body,
+html[data-gtube-material="true"] ytm-app {
+  background: var(--gt-surface, #FEF7FF) !important;
+  color: var(--gt-on-surface, #1D1B20) !important;
+}
+
+/* 1b. Переназначение родных CSS-переменных YouTube на палитру gtube */
+html[data-gtube-material="true"] {
+  --yt-spec-base-background: var(--gt-surface);
+  --yt-spec-raised-background: var(--gt-surface-container);
+  --yt-spec-general-background-a: var(--gt-surface);
+  --yt-spec-general-background-b: var(--gt-surface-low);
+  --yt-spec-general-background-c: var(--gt-surface-low);
+  --yt-spec-menu-background: var(--gt-surface-high);
+  --yt-spec-brand-background-solid: var(--gt-surface);
+  --yt-spec-text-primary: var(--gt-on-surface);
+  --yt-spec-text-primary-inverse: var(--gt-surface);
+  --yt-spec-text-secondary: var(--gt-outline);
+  --yt-spec-call-to-action: var(--gt-primary);
+  --yt-spec-brand-button-background: var(--gt-red);
+  --yt-spec-brand-link-text: var(--gt-red);
+  --yt-spec-themed-blue: var(--gt-primary);
+  --yt-spec-badge-chip-background: var(--gt-surface-high);
+  --yt-spec-10-percent-layer: var(--gt-surface-highest);
+  --yt-spec-snackbar-background: var(--gt-surface-highest);
+  --yt-spec-snackbar-background-updated: var(--gt-surface-highest);
+  --yt-spec-static-brand-red: var(--gt-red);
+}
+
+/* 1c. Карточки и разделители */
+html[data-gtube-material="true"] ytm-rich-item-renderer,
+html[data-gtube-material="true"] ytm-video-with-context-renderer,
+html[data-gtube-material="true"] ytm-compact-video-renderer {
+  background: var(--gt-surface-low, var(--gt-surface)) !important;
+  color: var(--gt-on-surface) !important;
+  border-radius: 16px !important;
+}
+
+html[data-gtube-material="true"] ytm-item-section-renderer {
+  background: var(--gt-surface) !important;
+  color: var(--gt-on-surface) !important;
+  border-radius: 20px !important;
+}
+
+html[data-gtube-material="true"] ytm-item-section-renderer + ytm-item-section-renderer {
+  border-top-color: var(--gt-outline-variant) !important;
+}
+
+/* 1d. Скругления миниатюр */
+html[data-gtube-material="true"] yt-thumbnail-view-model,
+html[data-gtube-material="true"] .video-thumbnail-container-large,
+html[data-gtube-material="true"] ytm-video-with-context-renderer .video-thumbnail-container-large {
+  border-radius: 16px !important;
+  overflow: hidden !important;
+}
+
+/* 1e. Нижние шторки: скругление 28px сверху */
+html[data-gtube-material="true"] ytm-bottom-sheet-container,
+html[data-gtube-material="true"] ytm-bottom-sheet-renderer .bottom-sheet-container {
+  background: var(--gt-surface-high, var(--gt-surface)) !important;
+  color: var(--gt-on-surface) !important;
+  border-radius: 28px 28px 0 0 !important;
+  box-shadow: none !important;
+}
+
+/* 1f. Ripple-подобные нажатия (только UI-элементы, не плеер) */
+html[data-gtube-material="true"] button:not(.ytp-button):active,
+html[data-gtube-material="true"] [role="button"]:not(.ytp-button):active,
+html[data-gtube-material="true"] ytm-chip-cloud-chip-renderer:active,
+html[data-gtube-material="true"] ytm-rich-item-renderer:active,
+html[data-gtube-material="true"] ytm-compact-video-renderer:active {
+  opacity: .82;
+  transform: scale(.98);
+}
+
+html[data-gtube-material="true"] button:not(.ytp-button),
+html[data-gtube-material="true"] ytm-chip-cloud-chip-renderer,
+html[data-gtube-material="true"] ytm-rich-item-renderer {
+  transition: opacity .12s ease, transform .12s ease, background-color .15s ease, border-radius .15s ease;
+}
+
+/* 1g. Чипы в стиле M3 */
+html[data-gtube-material="true"] ytm-chip-cloud-chip-renderer,
+html[data-gtube-material="true"] ytm-chip-cloud-chip-renderer button,
+html[data-gtube-material="true"] ytm-feed-filter-chip-bar-renderer [role="button"] {
+  background: var(--gt-surface-high, var(--gt-surface)) !important;
+  color: var(--gt-on-surface) !important;
+  border: 1px solid var(--gt-outline-variant, transparent) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  min-height: 32px;
+}
+
+html[data-gtube-material="true"] ytm-chip-cloud-chip-renderer[selected],
+html[data-gtube-material="true"] ytm-chip-cloud-chip-renderer[aria-selected="true"],
+html[data-gtube-material="true"] ytm-chip-cloud-chip-renderer[aria-pressed="true"],
+html[data-gtube-material="true"] ytm-feed-filter-chip-bar-renderer [role="button"][aria-selected="true"],
+html[data-gtube-material="true"] ytm-feed-filter-chip-bar-renderer [role="button"][aria-pressed="true"] {
+  background: var(--gt-secondary-container) !important;
+  color: var(--gt-on-secondary-container) !important;
+  border-color: transparent !important;
+}
+
+html[data-gtube-material="true"] ytm-chip-cloud-chip-renderer .yt-core-attributed-string,
+html[data-gtube-material="true"] ytm-feed-filter-chip-bar-renderer [role="button"] .yt-core-attributed-string {
+  color: inherit !important;
+}
+
+/* 1h. Акцент прогресса просмотра */
+html[data-gtube-material="true"] .ytm-thumbnail-overlay-resume-playback-progress-bar,
+html[data-gtube-material="true"] .resume-playback-progress-bar {
+  background: var(--gt-primary) !important;
+}
+
+/* 2. Скрываем собственную навигацию сайта (у приложения свой нативный хром). Плеер и шапка видео не затронуты. */
+ytm-pivot-bar-renderer,
+ytm-mobile-topbar-renderer,
+[class*="pivot-bar"],
+.mobile-bottom-bar {
+  display: none !important;
+}
+
+/* 3. Ретро-2021: кнопка «Подписаться» (классы ставит gtube.js по тексту/aria-label) */
+html[data-gtube-retro="true"] .gt-legacy-sub,
+html[data-gtube-retro="true"] .gt-legacy-sub button,
+html[data-gtube-retro="true"] .gt-legacy-sub [role="button"],
+html[data-gtube-retro="true"] .gt-legacy-sub yt-button-shape,
+html[data-gtube-retro="true"] .gt-legacy-sub .yt-spec-button-shape-next {
+  background: var(--gt-red, #CC0000) !important;
+  background-color: var(--gt-red, #CC0000) !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  border-radius: 2px !important;
+  box-shadow: none !important;
+  text-transform: uppercase !important;
+  letter-spacing: .5px !important;
+  font-weight: 500 !important;
+  font-size: 14px !important;
+  line-height: 1 !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 16px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-decoration: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+html[data-gtube-retro="true"] .gt-legacy-sub *,
+html[data-gtube-retro="true"] .gt-legacy-sub .yt-core-attributed-string,
+html[data-gtube-retro="true"] .gt-legacy-sub .yt-spec-button-shape-next__button-text-content {
+  color: #FFFFFF !important;
+  fill: currentColor !important;
+}
+
+html[data-gtube-retro="true"] .gt-legacy-sub::before,
+html[data-gtube-retro="true"] .gt-legacy-sub::after,
+html[data-gtube-retro="true"] .gt-legacy-sub button::before,
+html[data-gtube-retro="true"] .gt-legacy-sub button::after {
+  display: none !important;
+  background: transparent !important;
+}
+
+/* Подписан: серый прямоугольник вместо красного */
+html[data-gtube-retro="true"] .gt-legacy-subscribed,
+html[data-gtube-retro="true"] .gt-legacy-subscribed button,
+html[data-gtube-retro="true"] .gt-legacy-subscribed [role="button"],
+html[data-gtube-retro="true"] .gt-legacy-subscribed yt-button-shape,
+html[data-gtube-retro="true"] .gt-legacy-subscribed .yt-spec-button-shape-next {
+  background: #E5E5E5 !important;
+  background-color: #E5E5E5 !important;
+  color: #606060 !important;
+  border: none !important;
+  border-radius: 2px !important;
+  box-shadow: none !important;
+  text-transform: uppercase !important;
+  letter-spacing: .5px !important;
+  font-weight: 500 !important;
+  font-size: 14px !important;
+  line-height: 1 !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 16px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+html[data-gtube-retro="true"] .gt-legacy-subscribed *,
+html[data-gtube-retro="true"] .gt-legacy-subscribed .yt-core-attributed-string,
+html[data-gtube-retro="true"] .gt-legacy-subscribed .yt-spec-button-shape-next__button-text-content {
+  color: #606060 !important;
+  fill: currentColor !important;
+}
+
+html[data-gtube-scheme="dark"][data-gtube-retro="true"] .gt-legacy-subscribed,
+html[data-gtube-scheme="dark"][data-gtube-retro="true"] .gt-legacy-subscribed button,
+html[data-gtube-scheme="dark"][data-gtube-retro="true"] .gt-legacy-subscribed [role="button"],
+html[data-gtube-scheme="dark"][data-gtube-retro="true"] .gt-legacy-subscribed yt-button-shape,
+html[data-gtube-scheme="dark"][data-gtube-retro="true"] .gt-legacy-subscribed .yt-spec-button-shape-next {
+  background: rgba(255, 255, 255, .12) !important;
+  background-color: rgba(255, 255, 255, .12) !important;
+  color: #d0d0d0 !important;
+}
+
+html[data-gtube-scheme="dark"][data-gtube-retro="true"] .gt-legacy-subscribed *,
+html[data-gtube-scheme="dark"][data-gtube-retro="true"] .gt-legacy-subscribed .yt-core-attributed-string,
+html[data-gtube-scheme="dark"][data-gtube-retro="true"] .gt-legacy-subscribed .yt-spec-button-shape-next__button-text-content {
+  color: #d0d0d0 !important;
+}
+
+html[data-gtube-retro="true"] .gt-legacy-sub:active,
+html[data-gtube-retro="true"] .gt-legacy-sub button:active,
+html[data-gtube-retro="true"] .gt-legacy-subscribed:active,
+html[data-gtube-retro="true"] .gt-legacy-subscribed button:active {
+  opacity: .85 !important;
+  transform: scale(.98) !important;
+}
+
+/* 4. Режим фокуса: без комментариев и рекомендаций */
+html[data-gtube-focus="true"] ytm-comment-section-renderer,
+html[data-gtube-focus="true"] ytm-comments-entry-point-header-renderer,
+html[data-gtube-focus="true"] ytm-comments-entry-point-teaser-renderer,
+html[data-gtube-focus="true"] ytm-item-section-renderer[section-identifier="related"],
+html[data-gtube-focus="true"] #related,
+html[data-gtube-focus="true"] ytm-reel-shelf-renderer {
+  display: none !important;
+}
+
+/* 5. Скрытие Shorts */
+html[data-gtube-hide-shorts="true"] ytm-reel-shelf-renderer,
+html[data-gtube-hide-shorts="true"] ytm-shorts-lockup-view-model,
+html[data-gtube-hide-shorts="true"] ytm-rich-item-renderer:has(a[href*="/shorts/"]),
+html[data-gtube-hide-shorts="true"] ytm-video-with-context-renderer:has(a[href*="/shorts/"]),
+html[data-gtube-hide-shorts="true"] ytm-item-section-renderer:has(ytm-shorts-lockup-view-model),
+html[data-gtube-hide-shorts="true"] ytm-rich-section-renderer:has(ytm-reel-shelf-renderer) {
+  display: none !important;
+}
+
+/* 6. Компактный режим */
+html[data-gtube-compact="true"] ytm-feed-filter-chip-bar-renderer,
+html[data-gtube-compact="true"] ytm-banner-promo-renderer,
+html[data-gtube-compact="true"] ytm-brand-video-shelf-renderer,
+html[data-gtube-compact="true"] ytm-statement-banner-renderer,
+html[data-gtube-compact="true"] ytm-mealbar-promo-renderer {
+  display: none !important;
+}
+
+html[data-gtube-compact="true"] ytm-rich-item-renderer,
+html[data-gtube-compact="true"] ytm-video-with-context-renderer {
+  padding: 4px 8px !important;
+  margin-bottom: 0 !important;
+}
+
+html[data-gtube-compact="true"] ytm-compact-video-renderer {
+  padding: 4px 8px !important;
+  min-height: 0 !important;
+}
+
+html[data-gtube-compact="true"] ytm-item-section-renderer {
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
+}
+
+html[data-gtube-compact="true"] ytm-rich-section-renderer {
+  margin-bottom: 2px !important;
+}
+
+/* 7. M3-кнопки: только реальные filled/tonal button-элементы, плеер и ретро исключены */
+html[data-gtube-material="true"] .yt-spec-button-shape-next--filled:not(.yt-spec-button-shape-next--icon-button):not(.yt-spec-button-shape-next--icon-only-default):not(.yt-spec-button-shape-next--size-mode-icon):not(.ytp-button):not(.gt-legacy-sub):not(.gt-legacy-subscribed),
+html[data-gtube-material="true"] .yt-spec-button-shape-next--call-to-action:not(.yt-spec-button-shape-next--tonal):not(.yt-spec-button-shape-next--outline):not(.yt-spec-button-shape-next--text):not(.yt-spec-button-shape-next--icon-button):not(.yt-spec-button-shape-next--icon-only-default):not(.ytp-button):not(.gt-legacy-sub):not(.gt-legacy-subscribed),
+html[data-gtube-material="true"] .yt-spec-button-shape-next--monetized:not(.yt-spec-button-shape-next--icon-button):not(.yt-spec-button-shape-next--icon-only-default):not(.ytp-button):not(.gt-legacy-sub):not(.gt-legacy-subscribed),
+html[data-gtube-material="true"] button[class*="filled"]:not(.ytp-button):not(.gt-legacy-sub):not(.gt-legacy-subscribed) {
+  background: var(--gt-primary) !important;
+  background-color: var(--gt-primary) !important;
+  color: var(--gt-on-primary) !important;
+  border: none !important;
+  border-radius: 20px !important;
+  box-shadow: none !important;
+  min-height: 36px;
+  padding: 0 16px;
+  text-transform: none !important;
+  letter-spacing: 0;
+  font-weight: 500;
+  opacity: 1;
+  transform: none;
+}
+
+html[data-gtube-material="true"] .yt-spec-button-shape-next--filled:not(.yt-spec-button-shape-next--icon-button) .yt-core-attributed-string,
+html[data-gtube-material="true"] .yt-spec-button-shape-next--filled:not(.yt-spec-button-shape-next--icon-button) .yt-spec-button-shape-next__button-text-content,
+html[data-gtube-material="true"] .yt-spec-button-shape-next--call-to-action:not(.yt-spec-button-shape-next--tonal):not(.yt-spec-button-shape-next--outline):not(.yt-spec-button-shape-next--text):not(.yt-spec-button-shape-next--icon-button) .yt-core-attributed-string,
+html[data-gtube-material="true"] .yt-spec-button-shape-next--call-to-action:not(.yt-spec-button-shape-next--tonal):not(.yt-spec-button-shape-next--outline):not(.yt-spec-button-shape-next--text):not(.yt-spec-button-shape-next--icon-button) .yt-spec-button-shape-next__button-text-content,
+html[data-gtube-material="true"] .yt-spec-button-shape-next--monetized:not(.yt-spec-button-shape-next--icon-button) .yt-core-attributed-string {
+  color: var(--gt-on-primary) !important;
+}
+
+html[data-gtube-material="true"] .yt-spec-button-shape-next--tonal:not(.ytp-button):not(.gt-legacy-sub):not(.gt-legacy-subscribed) {
+  background: var(--gt-secondary-container) !important;
+  color: var(--gt-on-secondary-container) !important;
+  border-radius: 20px !important;
+  box-shadow: none !important;
+}
+
+html[data-gtube-material="true"] .yt-spec-button-shape-next--tonal:not(.ytp-button):not(.gt-legacy-sub):not(.gt-legacy-subscribed) .yt-core-attributed-string,
+html[data-gtube-material="true"] .yt-spec-button-shape-next--tonal:not(.ytp-button):not(.gt-legacy-sub):not(.gt-legacy-subscribed) .yt-spec-button-shape-next__button-text-content {
+  color: var(--gt-on-secondary-container) !important;
+}
+
+/* 8. Тёмная тема */
+html[data-gtube-scheme="dark"] {
+  color-scheme: dark;
+}
+
+html[data-gtube-scheme="dark"][data-gtube-material="true"] body,
+html[data-gtube-scheme="dark"][data-gtube-material="true"] ytm-app {
+  background: var(--gt-surface) !important;
+  color: var(--gt-on-surface) !important;
+}
+
+html[data-gtube-scheme="dark"][data-gtube-material="true"] ytm-bottom-sheet-container,
+html[data-gtube-scheme="dark"][data-gtube-material="true"] ytm-bottom-sheet-renderer .bottom-sheet-container {
+  border-top: 1px solid var(--gt-outline-variant) !important;
+}
