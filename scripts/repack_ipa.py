@@ -120,11 +120,20 @@ def main():
         except Exception:
             continue
         bid = nested.get("CFBundleIdentifier")
-        if isinstance(bid, str) and bid.startswith("com.google.ios.youtube"):
-            nested["CFBundleIdentifier"] = "app.gtube.ios" + bid[len("com.google.ios.youtube"):]
-            with open(nested_info, "wb") as f:
-                plistlib.dump(nested, f, fmt=plistlib.FMT_BINARY)
-            nested_rewritten += 1
+        if isinstance(bid, str):
+            new_bid = None
+            for prefix in ("com.google.ios.youtube1.", "com.google.ios.youtube."):
+                if bid.startswith(prefix):
+                    new_bid = "app.gtube.ios." + bid[len(prefix):]
+                    break
+            if new_bid is None and bid == "com.google.ios.youtube1":
+                new_bid = "app.gtube.ios"
+            if new_bid is not None and new_bid != bid:
+                nested["CFBundleIdentifier"] = new_bid
+                with open(nested_info, "wb") as f:
+                    plistlib.dump(nested, f, fmt=plistlib.FMT_BINARY)
+                nested_rewritten += 1
+                print("  nested id:", bid, "->", new_bid)
     print("Nested bundle ids rewritten:", nested_rewritten)
 
     # Replace launcher icons
