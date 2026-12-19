@@ -14,7 +14,7 @@ extension View {
     }
 
     @ViewBuilder
-    func gtGlass<S: Shape>(
+    func gtGlass<S: InsettableShape>(
         _ colors: GTPaletteColors,
         scheme: ColorScheme,
         in shape: S,
@@ -33,7 +33,7 @@ extension View {
     }
 
     @ViewBuilder
-    func gtFallbackGlass<S: Shape>(colors: GTPaletteColors, scheme: ColorScheme, shape: S) -> some View {
+    func gtFallbackGlass<S: InsettableShape>(colors: GTPaletteColors, scheme: ColorScheme, shape: S) -> some View {
         self
             .background(.ultraThinMaterial, in: shape)
             .background(
@@ -181,10 +181,10 @@ struct M3ToggleStyle: ToggleStyle {
     let colors: GTPaletteColors
 
     func makeBody(configuration: Configuration) -> some View {
-        let isOn = configuration.isOn.wrappedValue
+        let isOn = configuration.isOn
         Button {
             withAnimation(.snappy(duration: 0.22)) {
-                configuration.isOn.wrappedValue.toggle()
+                configuration.isOn.toggle()
             }
         } label: {
             HStack(spacing: 12) {
