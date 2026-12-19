@@ -1,4 +1,4 @@
-name: Build unsigned IPA
+name: Build gtube IPA (repack native YouTube)
 
 on:
   push:
@@ -14,79 +14,63 @@ permissions:
 
 jobs:
   build-ipa:
-    name: Build IPA (unsigned)
+    name: Build gtube IPA
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Show Xcode and iOS SDK versions
+      - name: Show toolchain versions
         shell: bash
         run: |
           xcodebuild -version
           echo "iOS SDK: $(xcrun --sdk iphoneos --show-sdk-version)"
+          xcrun swiftc --version
           sw_vers
 
-      - name: Install XcodeGen
-        shell: bash
-        run: brew install xcodegen
-
-      - name: Generate Xcode project
-        shell: bash
-        working-directory: ios
-        run: xcodegen generate
-
-      - name: Build app (unsigned)
-        shell: bash
-        working-directory: ios
-        run: |
-          set -o pipefail
-          xcodebuild \
-            -project gtube.xcodeproj \
-            -scheme gtube \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            build 2>&1 | tee build.log
-
-      - name: Show build errors
-        if: failure()
+      - name: Download base YouTube IPA (ttet.ipa)
         shell: bash
         run: |
-          if [ -f ios/build.log ]; then
-            echo '--- errors ---'
-            grep -n "error:" ios/build.log | head -80 || true
-            echo '--- tail ---'
-            tail -60 ios/build.log || true
-          else
-            echo 'ios/build.log not found'
-          fi
+          mkdir -p work
+          curl -fL --retry 3 --retry-delay 5 -o work/base.ipa \
+            "https://github.com/natalapodlednova52-boop/gtube/releases/download/base-youtube-21.45.4/base-youtube-21.45.4.ipa"
+          ls -lh work/base.ipa
 
-      - name: Package unsigned IPA
+      - name: Build gtube tweak (C shim + SwiftUI dylib)
         shell: bash
-        run: bash scripts/package_ipa.sh
+        run: bash scripts/build_tweak.sh
 
-      - name: Inspect IPA
+      - name: Repack gtube IPA
         shell: bash
         run: |
-          ls -lh dist
-          unzip -l dist/gtube-unsigned.ipa | tail -20
+          python3 scripts/repack_ipa.py \
+            work/base.ipa \
+            build/MOD.dylib \
+            build/GTubeTweak.dylib \
+            assets/gtube-icon-1024.png \
+            dist/gtube.ipa
 
-      - name: Upload IPA artifact
+      - name: Inspect IPA and dylibs
+        shell: bash
+        run: |
+          ls -lh dist/gtube.ipa
+          unzip -l dist/gtube.ipa | grep -E 'gtube\.app/(gtube|Info\.plist)|Frameworks/(MOD\.dylib|MODCore\.dylib|GTubeTweak\.dylib)' || true
+          echo '--- shim dependencies ---'
+          otool -L build/MOD.dylib
+          echo '--- swift tweak dependencies ---'
+          otool -L build/GTubeTweak.dylib | head -40
+
+      - name: Upload gtube IPA artifact
         uses: actions/upload-artifact@v4
         with:
           name: gtube-ipa
-          path: dist/gtube-unsigned.ipa
+          path: dist/gtube.ipa
           if-no-files-found: error
 
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/gtube-unsigned.ipa
+          files: dist/gtube.ipa
           generate_release_notes: true

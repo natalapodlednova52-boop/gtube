@@ -1,37 +1,35 @@
 import SwiftUI
+import UIKit
 
-// MARK: - Цвет из hex
+// MARK: - Цвета
 
 extension Color {
-    init(hex: String) {
+    init(gtHex hex: String) {
         let cleaned = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
         var value: UInt64 = 0
         Scanner(string: cleaned).scanHexInt64(&value)
-        let r, g, b, a: Double
-        switch cleaned.count {
-        case 8:
-            r = Double((value >> 24) & 0xFF) / 255.0
-            g = Double((value >> 16) & 0xFF) / 255.0
-            b = Double((value >> 8) & 0xFF) / 255.0
-            a = Double(value & 0xFF) / 255.0
-        case 6:
-            r = Double((value >> 16) & 0xFF) / 255.0
-            g = Double((value >> 8) & 0xFF) / 255.0
-            b = Double(value & 0xFF) / 255.0
-            a = 1.0
-        default:
-            r = 0.5
-            g = 0.5
-            b = 0.5
-            a = 1.0
-        }
-        self.init(.sRGB, red: r, green: g, blue: b, opacity: a)
+        let r = Double((value >> 16) & 0xFF) / 255.0
+        let g = Double((value >> 8) & 0xFF) / 255.0
+        let b = Double(value & 0xFF) / 255.0
+        self.init(.sRGB, red: r, green: g, blue: b, opacity: 1.0)
+    }
+}
+
+extension UIColor {
+    convenience init(gtHex hex: String) {
+        let cleaned = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+        var value: UInt64 = 0
+        Scanner(string: cleaned).scanHexInt64(&value)
+        let r = CGFloat((value >> 16) & 0xFF) / 255.0
+        let g = CGFloat((value >> 8) & 0xFF) / 255.0
+        let b = CGFloat(value & 0xFF) / 255.0
+        self.init(red: r, green: g, blue: b, alpha: 1.0)
     }
 }
 
 // MARK: - Тема
 
-enum ThemeMode: String, CaseIterable, Identifiable {
+enum GTThemeMode: String, CaseIterable, Identifiable {
     case system
     case light
     case dark
@@ -54,6 +52,13 @@ enum ThemeMode: String, CaseIterable, Identifiable {
         }
     }
 
+    var uiStyle: UIUserInterfaceStyle {
+        switch self {
+        case .system: return .unspecified
+        case .light: return .light
+        case .dark: return .dark
+        }
+    }
 }
 
 // MARK: - Приглушённые палитры Material 3
@@ -92,11 +97,11 @@ enum GTPaletteID: String, CaseIterable, Identifiable {
         }
     }
 
-    var swatchColor: Color { Color(hex: swatchHex) }
+    var swatchColor: Color { Color(gtHex: swatchHex) }
 
-    func colors(_ scheme: ColorScheme) -> GTPaletteColors {
+    func colors(dark: Bool) -> GTPalette {
         let spec = self.spec
-        return GTPaletteColors(hex: scheme == .dark ? spec.dark : spec.light)
+        return GTPalette(hex: dark ? spec.dark : spec.light)
     }
 
     private var spec: GTPaletteSpec {
@@ -230,17 +235,19 @@ enum GTPaletteID: String, CaseIterable, Identifiable {
     }
 }
 
-struct GTPaletteColors {
+struct GTPalette {
     let hex: [String: String]
 
     private func color(_ key: String, _ fallback: String) -> Color {
-        Color(hex: hex[key] ?? fallback)
+        Color(gtHex: hex[key] ?? fallback)
+    }
+
+    private func uiColor(_ key: String, _ fallback: String) -> UIColor {
+        UIColor(gtHex: hex[key] ?? fallback)
     }
 
     var primary: Color { color("primary", "4F6B57") }
     var onPrimary: Color { color("onPrimary", "FFFFFF") }
-    var primaryContainer: Color { color("primaryContainer", "CFE8D6") }
-    var onPrimaryContainer: Color { color("onPrimaryContainer", "0B2013") }
     var secondaryContainer: Color { color("secondaryContainer", "D6E8D6") }
     var onSecondaryContainer: Color { color("onSecondaryContainer", "101F12") }
     var surface: Color { color("surface", "F6FAF4") }
@@ -252,9 +259,87 @@ struct GTPaletteColors {
     var outline: Color { color("outline", "70786F") }
     var outlineVariant: Color { color("outlineVariant", "C0C9BE") }
     var tertiary: Color { color("tertiary", "3C665F") }
-    var tertiaryContainer: Color { color("tertiaryContainer", "BFECE2") }
-    var onTertiaryContainer: Color { color("onTertiaryContainer", "00201C") }
     var onSurfaceVariant: Color { color("onSurfaceVariant", "404942") }
     var error: Color { color("error", "B3261E") }
     var classicRed: Color { color("red", "CC0000") }
+
+    var uiPrimary: UIColor { uiColor("primary", "4F6B57") }
+    var uiRed: UIColor { uiColor("red", "CC0000") }
+    var uiSurface: UIColor { uiColor("surface", "F6FAF4") }
+    var uiSurfaceHigh: UIColor { uiColor("surfaceContainerHigh", "E4EBE2") }
+    var uiOnSurface: UIColor { uiColor("onSurface", "191D18") }
+    var uiOutlineVariant: UIColor { uiColor("outlineVariant", "C0C9BE") }
+}
+
+// MARK: - Хранилище настроек
+
+final class GTSettingsStore: ObservableObject {
+    static let shared = GTSettingsStore()
+
+    @Published var themeMode: GTThemeMode {
+        didSet { save() }
+    }
+    @Published var paletteID: GTPaletteID {
+        didSet { save() }
+    }
+    @Published var materialEnabled: Bool {
+        didSet { save() }
+    }
+    @Published var retroEnabled: Bool {
+        didSet { save() }
+    }
+    @Published var glassEnabled: Bool {
+        didSet { save() }
+    }
+
+    private let defaults: UserDefaults
+    private var loading = false
+
+    private enum Key {
+        static let theme = "gt.theme"
+        static let palette = "gt.palette"
+        static let material = "gt.material"
+        static let retro = "gt.retro"
+        static let glass = "gt.glass"
+    }
+
+    private init() {
+        let store = UserDefaults(suiteName: "gtube.settings") ?? UserDefaults.standard
+        defaults = store
+        themeMode = GTThemeMode(rawValue: store.string(forKey: Key.theme) ?? "") ?? .system
+        paletteID = GTPaletteID(rawValue: store.string(forKey: Key.palette) ?? "") ?? .sage
+        materialEnabled = store.object(forKey: Key.material) != nil ? store.bool(forKey: Key.material) : true
+        retroEnabled = store.object(forKey: Key.retro) != nil ? store.bool(forKey: Key.retro) : true
+        glassEnabled = store.object(forKey: Key.glass) != nil ? store.bool(forKey: Key.glass) : true
+    }
+
+    func colors(scheme: ColorScheme) -> GTPalette {
+        paletteID.colors(dark: scheme == .dark)
+    }
+
+    private func save() {
+        if loading { return }
+        defaults.set(themeMode.rawValue, forKey: Key.theme)
+        defaults.set(paletteID.rawValue, forKey: Key.palette)
+        defaults.set(materialEnabled, forKey: Key.material)
+        defaults.set(retroEnabled, forKey: Key.retro)
+        defaults.set(glassEnabled, forKey: Key.glass)
+        GTubeRuntime.shared.scheduleApply()
+    }
+
+    func resetAll() {
+        loading = true
+        themeMode = .system
+        paletteID = .sage
+        materialEnabled = true
+        retroEnabled = true
+        glassEnabled = true
+        loading = false
+        defaults.set(themeMode.rawValue, forKey: Key.theme)
+        defaults.set(paletteID.rawValue, forKey: Key.palette)
+        defaults.set(materialEnabled, forKey: Key.material)
+        defaults.set(retroEnabled, forKey: Key.retro)
+        defaults.set(glassEnabled, forKey: Key.glass)
+        GTubeRuntime.shared.scheduleApply()
+    }
 }

@@ -1,10 +1,6 @@
-ios/build/
-ios/*.xcodeproj/
-ios/*.xcworkspace/
+build/
+work/
 dist/
 .DS_Store
 *.xcuserstate
 xcuserdata/
-build.log
-ios/build.log
-.build/

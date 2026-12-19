@@ -1,85 +1,48 @@
 # gtube
 
-Современный iOS-клиент для YouTube: **Material Design 3** + официальный **Liquid Glass** iOS 26 + лёгкие ретро-детали YouTube 2021. Весь интерфейс написан на **SwiftUI** (единственный UIKit-мост — `UIViewRepresentable` вокруг `WKWebView` для показа m.youtube.com).
+Переделанный модифицированный IPA для iOS: **нативный YouTube 21.45.4** (не web) из `ttet.ipa`, переименованный в **gtube** и дополненный SwiftUI-твиком оформления.
 
-## Возможности
+## Что сделано с исходным IPA
 
-**Интерфейс (SwiftUI)**
-- Плавающая стеклянная шапка с логотипом gtube, кнопками «Назад», поиском и меню.
-- Нижний док: Главная · Shorts · Подписки · Библиотека · Настройки с M3 pill-индикатором и анимацией `matchedGeometryEffect`.
-- Быстрая панель над доком на странице видео: «В закладки», «Скорость», активный таймер сна.
-- Поиск с недавними запросами; шторки настроек, плеера и закладок; тосты; офлайн-оверлей.
-- SwiftUI `.sensoryFeedback` для тактильного отклика.
-
-**Дизайн**
-- **Material Design 3**: 5 приглушённых палитр (Шалфей, Лаванда, Песок, Туман, Роза), светлая/тёмная/системная тема, M3-компоненты — карточки, чипы, сегментированные кнопки, переключатели, таблетки.
-- **Liquid Glass (iOS 26)**: официальный SwiftUI API `.glassEffect(_:in:)` на iOS 26+ (Xcode 26 SDK); на iOS 17–25 автоматический фолбэк на `.ultraThinMaterial` с мягкой обводкой и тенью.
-- **Ретро-2021**: красная прямоугольная кнопка «Подписаться» (`#CC0000`, `border-radius: 2px`, uppercase), серое состояние «Вы подписаны», классические акценты — включается/выключается в настройках.
-- **Тема сайта m.youtube.com**: внедряемые CSS/JS — приглушённые поверхности в цветах палитры, скругления карточек 16–20 px, M3-чипы и кнопки, скрытие дублирующей навигации сайта; переприменение по `yt-navigate-finish` и `MutationObserver`.
-
-**Привычные функции YouTube**
-- Лента, Shorts, подписки, библиотека, поиск, просмотр видео, вход в Google-аккаунт, комментарии, плейлисты, трансляции, Cast, поделиться.
-- Picture-in-Picture и фоновый аудио-режим (`UIBackgroundModes: audio`, `allowsPictureInPictureMediaPlayback`).
-- Deep links: `gtube://watch?v=ID`, `gtube://open?url=...`.
-
-**Новые улучшения**
-- Режим фокуса — скрывает комментарии и похожие видео.
-- Скрытие полок Shorts; компактная лента.
-- Скорость воспроизведения 0.5×–2× с сохранением.
-- Таймер сна 15/30/45/60 мин с обратным отсчётом и автопаузой.
-- Локальные закладки «Мои видео» (UserDefaults, не зависят от DOM).
-- Недавние поисковые запросы; нативное «Поделиться» и копирование ссылки.
-- Офлайн-оверлей с восстановлением соединения и сетевым монитором `NWPathMonitor`.
+- `Payload/YouTube.app` → **`Payload/gtube.app`**, бинарник `YouTube` → **`gtube`** (нативный движок YouTube сохранён полностью).
+- `Info.plist`: `CFBundleDisplayName`/`CFBundleName` = **gtube**, `CFBundleIdentifier` = **app.gtube.ios**, `CFBundleExecutable` = `gtube`, добавлена URL-схема `gtube://`, вложенные extensions переименованы в `app.gtube.ios.*`. Версия и возможности YouTube (iOS 17.0+, iPhone/iPad, фоновое аудио) сохранены.
+- **Иконки**: все `AppIconMain*`, `MODOriginal*`, `MODNeon*`, `icon1–3` заменены на новую иконку gtube (`assets/gtube-icon-1024.png`, генерация через `sips`).
+- **Оригинальный мод сохранён**: `Frameworks/MOD.dylib` → `Frameworks/MODCore.dylib` с install name `@rpath/MODCore.dylib`; все его функции (имитация Premium, Sponsor-сегменты и т.д.) остаются.
+- **Новый твик gtube** (Swift + SwiftUI, компилируется в `GTubeTweak.dylib`):
+  - **Material Design 3**: 5 приглушённых палитр (Шалфей, Лаванда, Песок, Туман, Роза), светлая/тёмная/системная тема, акценты (`tint`, `UINavigationBar`/`UITabBar`, переключатели, слайдеры) в цветах палитры.
+  - **Официальный Liquid Glass iOS 26**: SwiftUI `.glassEffect(_:in:)` для плавающей кнопки gtube и шторки настроек на iOS 26+ (сборка с Xcode 26 SDK); на iOS 17–25 — автоматический фолбэк на `.ultraThinMaterial`.
+  - **Ретро-детали YouTube 2021**: кнопки «Подписаться» / «Subscribe» / «Вы подписаны» перекрашиваются в красную прямоугольную кнопку `#CC0000` со скруглением `2 px` (серое состояние «Вы подписаны»), вместо современной pill.
+  - **SwiftUI-настройки gtube** (открываются по плавающей стеклянной кнопке): тема, палитра, Material 3 акценты, ретро-кнопка, плавающая кнопка, сброс; настройки хранятся в `UserDefaults` (`gtube.settings`).
+- **Надёжная загрузка**: слот `LC_LOAD_DYLIB @rpath/MOD.dylib` занимает чистый C-шим без Swift/UIKit-зависимостей (`tweak/MODShim.c`), который через `dlopen` подгружает `MODCore.dylib` и `GTubeTweak.dylib` — при сбое твика приложение всё равно запускается.
 
 ## Сборка IPA в GitHub Actions
 
-Workflow: `.github/workflows/build-ipa.yml` (запуск на `push` в `main`, тегах `v*`, PR и вручную).
+Workflow: `.github/workflows/build-ipa.yml` (push в `main`, теги `v*`, PR, `workflow_dispatch`), раннер `macos-26`:
 
-1. Раннер `macos-26`, Xcode 26+ (iOS 26 SDK — нужен для Liquid Glass).
-2. Установка XcodeGen и генерация `ios/gtube.xcodeproj` из `ios/project.yml`.
-3. `xcodebuild ... CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""`.
-4. `scripts/package_ipa.sh` собирает `dist/gtube-unsigned.ipa`.
-5. Артефакт Actions: `gtube-ipa`; на тег `v*` создаётся GitHub Release с IPA.
+1. Скачивает базовый `ttet.ipa` из release-ассета `base-youtube-21.45.4` (137 МБ; в git не хранится).
+2. `scripts/build_tweak.sh` компилирует `build/MOD.dylib` (C-шим) и `build/GTubeTweak.dylib` (SwiftUI, `-target arm64-apple-ios17.0`).
+3. `scripts/repack_ipa.py` переименовывает приложение, правит Info.plist, подменяет иконки через `sips`, сохраняет `MODCore.dylib`, кладёт шим и твик, удаляет `_CodeSignature` и собирает `dist/gtube.ipa`.
+4. Артефакт Actions: `gtube-ipa` (`dist/gtube.ipa`); на тег `v*` создаётся GitHub Release с IPA.
 
-Локальная сборка (macOS):
-
-```bash
-brew install xcodegen
-cd ios && xcodegen generate
-xcodebuild -project gtube.xcodeproj -scheme gtube -configuration Release \
-  -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
-  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
-cd .. && bash scripts/package_ipa.sh
-```
-
-**Установка:** артефакт неподписанный. Для установки на iPhone его нужно подписать своим Apple ID (Sideloadly, AltStore и т.п.) или установить через TrollStore. В CI сертификат не используется.
-
-## Структура проекта
+## Структура
 
 ```
-.github/workflows/build-ipa.yml   CI-сборка IPA (macos-26)
-ios/project.yml                   XcodeGen-описание проекта (iOS 17.0+)
-ios/App/Info.plist                Манифест приложения
-ios/App/Sources/                  SwiftUI-код
-  GTubeApp.swift                  Точка входа (@main)
-  RootView.swift                  Корневая компоновка
-  Chrome.swift                    Шапка, нижний док, панель плеера
-  Sheets.swift                    Настройки, плеер, закладки, поиск
-  Components.swift                Liquid Glass, M3-компоненты, логотип
-  Theme.swift                     Палитры и цветовые токены
-  Models.swift                    AppModel, BookmarkStore
-  BrowserController.swift         WKWebView, JS-мост, таймер сна, сеть
-  WebPlayerView.swift             UIViewRepresentable для WKWebView
-ios/App/Web/gtube.css, gtube.js   Тема m.youtube.com, ретро-кнопка, скорость/пауза
-ios/App/Assets.xcassets           AppIcon (генератор scripts/make_icons.py), LaunchBackground
-scripts/package_ipa.sh            Упаковка неподписанного IPA
-scripts/make_icons.py             Генератор иконок
+.github/workflows/build-ipa.yml   CI-сборка gtube.ipa (macos-26)
+tweak/MODShim.c                   C-шим в слоте @rpath/MOD.dylib (dlopen MODCore + GTubeTweak)
+tweak/GTubeSettings.swift         палитры, темы, GTSettingsStore
+tweak/GTubeViews.swift            SwiftUI: Liquid Glass, M3-компоненты, кнопка gtube, настройки
+tweak/GTubeRuntime.swift          свайзлы UIKit, ретро-кнопка «Подписаться», акценты, оверлей
+scripts/build_tweak.sh            компиляция твика для arm64 iOS 17+
+scripts/repack_ipa.py             перепаковка базового IPA в gtube.ipa
+assets/gtube-icon-1024.png        мастер-иконка gtube
 ```
+
+## Установка
+
+`gtube.ipa` — неподписанный перепакованный IPA. Для установки на iPhone подпишите его своим Apple ID (Sideloadly, AltStore и т.п.) или установите через TrollStore. Оригинальный IPA — собственность Google; используйте только для личных целей.
 
 ## Ограничения
 
-- gtube — самостоятельная SwiftUI-оболочка над m.youtube.com, а не пересобранный бинарник YouTube из исходного IPA.
-- Google может ограничивать вход во встроенном WKWebView — это ограничение Google; воспроизведение и аккаунт работают на стороне YouTube.
-- Селекторы m.youtube.com меняются: ретро-кнопка ищется по `aria-label`/тексту и переприменяется динамически, а отдельные стили сайта могут потребовать обновления селекторов.
-- Настоящий фоновый звук при заблокированном экране из WKWebView не гарантируется; PiP работает системно.
+- Твик меняет оформление поверх нативного YouTube (`UIView`/`UIViewController`-хуки и перекраска кнопок по тексту/`accessibilityLabel`); из-за закрытости YouTube возможны изменения DOM/иерархии в будущих версиях.
+- Проверка сборки статическая (компиляция, `otool`, состав IPA); запуск на реальном устройстве требует подписи.
 - gtube не связан с Google или YouTube. «YouTube» — товарный знак Google LLC.
